@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Reports — Syndicate</title>
+
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <link rel="icon" type="image/png" href="images/logo.png"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * { transition: all 0.28s ease-in-out; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(to bottom right, #0f172a, #1e293b);
+      color: #fff;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    @keyframes gloss {
+      0%,100% { opacity: 0; transform: translateX(-100%); }
+      50% { opacity: 1; transform: translateX(100%); }
+    }
+
+    nav a { position: relative; transition: color .28s ease; }
+    nav a::after {
+      content:"";
+      position:absolute; bottom:-4px; left:50%;
+      transform:translateX(-50%) scaleX(0);
+      width:60%; height:2px;
+      background: linear-gradient(to right,#60a5fa,#3b82f6);
+      border-radius:9999px; opacity:.85;
+      transition: transform .28s ease-in-out;
+    }
+    nav a:hover::after { transform:translateX(-50%) scaleX(1); }
+    .active-link { color:#60a5fa; font-weight:600; }
+    .active-link::after { transform:translateX(-50%) scaleX(1); opacity:.95; }
+
+    .status-badge { font-size: .8rem; padding:4px 10px; border-radius:9999px; font-weight:600; display:inline-block; }
+    .card { cursor:pointer; background:rgba(255,255,255,0.06); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.08); border-radius:14px; }
+    .card:hover { transform:scale(1.02); box-shadow:0 10px 25px rgba(59,130,246,0.15); }
+
+    @media(max-width:768px){ .grid{grid-template-columns:1fr;} }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col bg-slate-900 text-white">
+
+<header id="navbar" class="fixed top-0 left-1/2 -translate-x-1/2 z-50 w-full md:w-[95%]
+bg-white/20 dark:bg-slate-900/40 backdrop-blur-2xl border-b border-white/10
+transition-all duration-500 overflow-hidden pb-1">
+
+  <div class="absolute inset-0 overflow-hidden pointer-events-none">
+    <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-0 animate-[gloss_6s_linear_infinite]"></div>
+  </div>
+
+  <div class="flex items-center justify-between h-16 px-4 sm:px-6 max-w-7xl mx-auto relative">
+    <a href="index.html" class="flex items-center gap-3 group">
+      <div class="relative">
+        <img src="images/logo.png" alt="Syndicate Logo"
+             class="w-10 h-10 sm:w-12 sm:h-12 object-contain rounded-md drop-shadow-[0_0_10px_rgba(96,165,250,0.4)] transition-transform duration-500 group-hover:rotate-[8deg] group-hover:scale-110" />
+        <div class="absolute inset-0 rounded-md blur-md bg-blue-500/30 opacity-0 group-hover:opacity-70 transition-opacity duration-500"></div>
+      </div>
+      <div class="flex flex-col leading-tight">
+        <h1 class="text-lg font-bold text-white group-hover:text-blue-400 transition-colors duration-500">Syndicate</h1>
+        <p class="text-xs text-gray-300 -mt-1">Battling Corruption</p>
+      </div>
+    </a>
+
+    <!-- Hamburger -->
+    <button id="menu-btn" class="md:hidden w-7 h-7 relative flex flex-col justify-center items-center focus:outline-none">
+      <span class="bar absolute w-6 h-[2px] bg-white rounded transition-all duration-300 origin-center"></span>
+      <span class="bar absolute w-6 h-[2px] bg-white rounded transition-all duration-300 origin-center mt-2"></span>
+    </button>
+
+    <!-- Desktop Nav -->
+    <nav class="hidden md:flex gap-6 text-slate-200 text-sm lg:text-base">
+      <a href="index.html" class="hover:text-blue-400">Home</a>
+      <a href="about.html" class="hover:text-blue-400">About</a>
+      <a href="data.html" class="hover:text-blue-400">Data</a>
+      <a href="charts.html" class="hover:text-blue-400">Charts</a>
+      <a href="reports.html" class="active-link">Reports</a>
+      <a href="team.html" class="hover:text-blue-400">Team</a>
+      <a href="contact.html" class="hover:text-blue-400">Contact</a>
+      <a href="community.html" class="hover:text-blue-400">Community</a>
+    </nav>
+  </div>
+
+  <!-- Mobile Menu -->
+  <div id="mobile-menu"
+    class="hidden md:hidden flex-col justify-center items-center text-center bg-slate-900/90 backdrop-blur-2xl text-white py-6 space-y-4 border border-slate-700 transform scale-y-0 origin-top opacity-0 translate-y-5 transition-all duration-500 rounded-b-2xl shadow-2xl w-full sm:w-[90%] mx-auto mt-2">
+    <a href="index.html" class="block hover:text-yellow-400 text-sm">Home</a>
+    <a href="about.html" class="block hover:text-yellow-400 text-sm">About</a>
+    <a href="data.html" class="block hover:text-yellow-400 text-sm">Data</a>
+    <a href="charts.html" class="block hover:text-yellow-400 text-sm">Charts</a>
+    <a href="reports.html" class="block text-yellow-400 font-semibold text-sm">Reports</a>
+    <a href="team.html" class="block hover:text-yellow-400 text-sm">Team</a>
+    <a href="contact.html" class="block hover:text-yellow-400 text-sm">Contact</a>
+    <a href="community.html" class="block hover:text-yellow-400 text-sm pb-3">Community</a>
+  </div>
+</header>
+
+
+<!-- HERO -->
+<section class="min-h-[50vh] flex items-center justify-center pt-24 px-4 text-center">
+  <div class="max-w-4xl mx-auto" data-aos="fade-up">
+    <h2 class="text-4xl font-bold mb-3">Reports & Findings</h2>
+    <p class="text-slate-300 text-lg max-w-2xl mx-auto">
+      Automatically generated insights and corruption indicators across Philippine governance datasets.
+    </p>
+  </div>
+</section>
+
+<!-- REPORTS SECTION -->
+<section class="py-12">
+  <div class="max-w-7xl mx-auto px-6">
+    <h3 class="text-2xl font-semibold mb-6" data-aos="fade-up">Data-Driven Reports</h3>
+    <div id="reportsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    <div class="text-center mt-10">
+      <button id="loadMoreBtn" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow">Show More Reports</button>
+    </div>
+    <div class="mt-12 text-center" data-aos="fade-up">
+      <h3 class="text-xl font-semibold text-white">Summary Insights</h3>
+      <p id="summaryText" class="mt-3 text-slate-300 max-w-2xl mx-auto"></p>
+    </div>
+  </div>
+</section>
+
+<section class="py-16">
+  <div class="max-w-6xl mx-auto px-6">
+    <h3 class="text-2xl font-semibold mb-6" data-aos="fade-up">What you can do</h3>
+    <div class="grid md:grid-cols-3 gap-6">
+      <div class="p-6 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cta-card" data-aos="fade-up" data-aos-delay="150">
+        <h4 class="font-semibold">Read Charts</h4>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Interactive charts and trend analysis for each indicator — explore before building solutions.</p>
+        <div class="mt-4"><a href="charts.html" class="text-blue-600 hover:underline">View Charts →</a></div>
+      </div>
+      <div class="p-6 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" data-aos="fade-up" data-aos-delay="100">
+        <h4 class="font-semibold">Read Data</h4>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Explore open data to visualize anti-corruption efforts.</p>
+        <div class="mt-4"><a href="data.html" class="text-blue-600 hover:underline">Open Data →</a></div>
+      </div>
+      <div class="p-6 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" data-aos="fade-up" data-aos-delay="150">
+        <h4 class="font-semibold">Join the Community</h4>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Collaborate and innovate solutions for transparency.</p>
+        <div class="mt-4"><a href="community.html" class="text-blue-600 hover:underline">Get Involved →</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="bg-slate-100 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 py-5 text-center text-sm text-slate-500 dark:text-slate-400">
+  © 2025 Syndicate — Built for Hackathon 2025 | Data Sources: World Bank
+</footer>
+
+
+<script>
+AOS.init({ duration: 900, once: true });
+
+const menuBtn = document.getElementById('menu-btn');
+const mobileMenu = document.getElementById('mobile-menu');
+const bars = menuBtn.querySelectorAll('.bar');
+const navbar = document.getElementById('navbar');
+
+// Mobile Navbar Toggle
+menuBtn.addEventListener('click', () => {
+  const open = mobileMenu.classList.contains('scale-y-100');
+  if (!open) {
+    mobileMenu.classList.remove('hidden');
+    setTimeout(() => mobileMenu.classList.add('flex', 'scale-y-100', 'opacity-100', 'translate-y-0'), 10);
+    bars[0].classList.add('rotate-45', 'translate-y-[4px]');
+    bars[1].classList.add('-rotate-45', '-translate-y-[4px]');
+  } else {
+    mobileMenu.classList.remove('scale-y-100', 'opacity-100');
+    setTimeout(() => { mobileMenu.classList.add('hidden'); mobileMenu.classList.remove('flex'); }, 400);
+    bars[0].classList.remove('rotate-45', 'translate-y-[4px]');
+    bars[1].classList.remove('-rotate-45', '-translate-y-[4px]');
+  }
+});
+
+// Navbar Scroll Animation
+window.addEventListener('scroll', () => {
+  if (window.scrollY > 10) {
+    navbar.classList.add('top-3','w-[95%]','rounded-3xl','shadow-lg','bg-white/30','dark:bg-slate-900/50','border');
+  } else {
+    navbar.classList.remove('top-3','w-[95%]','rounded-3xl','shadow-lg','bg-white/30','dark:bg-slate-900/50','border');
+    navbar.classList.add('w-full','border-b');
+  }
+});
+
+    // Data logic
+    function clean(o) { const c = {}; for (let k in o) c[k.trim()] = o[k]; return c; }
+    function num(v) { const s = String(v || "").replace(/[, ]/g, ""); const n = parseFloat(s); return isNaN(n) ? null : n; }
+    function avg(a) { return a.length ? a.reduce((s, x) => s + x, 0) / a.length : null; }
+    function pct(oldV, newV) { return (!oldV || !newV) ? 0 : ((newV - oldV) / Math.abs(oldV)) * 100; }
+    function valFmt(v) {
+      if (v == null) return "—";
+      const n = +v;
+      if (Math.abs(n) >= 1e9) return (n / 1e9).toFixed(2) + "B";
+      if (Math.abs(n) >= 1e6) return (n / 1e6).toFixed(2) + "M";
+      if (Math.abs(n) >= 1e3) return (n / 1e3).toFixed(1) + "K";
+      return n.toFixed(2);
+    }
+    function makeBadge(change) {
+      if (change > 0.5) return { t: "Improving Governance", c: "bg-green-100 text-green-800" };
+      if (change < -0.5) return { t: "Worsening Integrity", c: "bg-red-100 text-red-800" };
+      return { t: "Stable / No Significant Change", c: "bg-yellow-100 text-yellow-800" };
+    }
+    let meta = [], data = [];
+    let currentIndex = 0;
+    const batchSize = 12;
+    let showingAll = false;
+    Papa.parse("Series-Metadata.csv", {
+      download: true,
+      header: true,
+      skipEmptyLines: true,
+      complete: m => {
+        meta = m.data.map(clean);
+        Papa.parse("Data.csv", {
+          download: true,
+          header: true,
+          skipEmptyLines: true,
+          complete: d => {
+            const all = d.data.map(clean);
+            data = all.filter(r => String(r["Country Name"] || r.CountryName || "").toLowerCase() === "philippines");
+            renderBatch();
+          }
+        });
+      }
+    });
+    function renderBatch(reset = false) {
+      const grid = document.getElementById("reportsGrid");
+      const loadBtn = document.getElementById("loadMoreBtn");
+      if (reset) {
+        grid.innerHTML = "";
+        currentIndex = 0;
+        showingAll = false;
+        loadBtn.textContent = "Show More Reports";
+      }
+      const slice = showingAll ? data : data.slice(0, currentIndex + batchSize);
+      grid.innerHTML = "";
+      slice.forEach((r, i) => {
+        const code = r.SeriesCode || r["Series Code"];
+        const metaRow = meta.find(m => m.Code === code) || {};
+        const years = Object.keys(r).filter(k => /^\d{4}$/.test(k)).map(y => +y).sort((a, b) => a - b);
+        const pts = years.map(y => ({ y: y, v: num(r[y]) })).filter(p => p.v != null);
+        if (!pts.length) return;
+        const n = pts.length, recent = avg(pts.slice(-3).map(p => p.v)), prior = avg(pts.slice(-6, -3).map(p => p.v)) || pts[0].v;
+        const change = pct(prior, recent), badge = makeBadge(change);
+        const latest = pts[n - 1];
+        const card = document.createElement("a");
+        card.href = `report.html?id=${encodeURIComponent(code)}`;
+        card.className = "card bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm hover:shadow-md block";
+        card.setAttribute("data-aos", "fade-up");
+        card.setAttribute("data-aos-delay", (i % 3) * 100);
+        card.innerHTML = `
+          <h4 class="font-semibold text-lg text-white">${r.SeriesName}</h4>
+          <p class="mt-1 text-sm text-slate-300">${(metaRow.ShortDefinition || "").slice(0, 140)}${(metaRow.ShortDefinition || "").length > 140 ? "…" : ""}</p>
+          <div class="mt-3 text-xs text-slate-500">Latest (${latest.y}):</div>
+          <div class="text-2xl font-bold text-white">${valFmt(latest.v)}</div>
+          <div class="text-xs mt-1 text-slate-500">Change vs prior: ${change.toFixed(1)}%</div>
+          <div class="mt-3 status-badge ${badge.c}">${badge.t}</div>
+          <div class="mt-3 w-full h-[60px]">
+            <canvas id="spark${i}" class="w-full h-[60px]"></canvas>
+          </div>`;
+        grid.appendChild(card);
+        new Chart(card.querySelector(`#spark${i}`), {
+          type: "line",
+          data: { labels: pts.map(p => p.y), datasets: [{ data: pts.map(p => p.v), borderColor: "#3b82f6", borderWidth: 2, tension: 0.3, pointRadius: 0, fill: false }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false } } }
+        });
+      });
+      AOS.refreshHard();
+      if (!showingAll) {
+        currentIndex += batchSize;
+        if (currentIndex >= data.length) {
+          showingAll = true;
+          loadBtn.textContent = "Show Less";
+        }
+      } else {
+        loadBtn.textContent = "Show Less";
+      }
+      document.getElementById("summaryText").textContent = `Showing ${showingAll ? data.length : Math.min(currentIndex, data.length)} of ${data.length} indicators.`;
+    }
+    document.getElementById("loadMoreBtn").addEventListener("click", () => {
+      if (showingAll) { renderBatch(true); } else { renderBatch(); }
+    });
+  </script>
+</body>
+</html>

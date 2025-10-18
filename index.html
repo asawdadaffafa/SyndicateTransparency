@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Syndicate — Battling Corruption</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+  <link rel="icon" type="image/png" href="images/logo.png"/>
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+
+  <style>
+    * { transition: all 0.28s ease-in-out; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(to bottom right, #0f172a, #1e293b);
+      color: #fff;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    @keyframes gloss {
+      0%,100% { opacity: 0; transform: translateX(-100%); }
+      50% { opacity: 1; transform: translateX(100%); }
+    }
+    nav a { position: relative; transition: color .28s ease; }
+    nav a::after {
+      content:"";
+      position:absolute; bottom:-4px; left:50%;
+      transform:translateX(-50%) scaleX(0);
+      width:60%; height:2px;
+      background: linear-gradient(to right,#60a5fa,#3b82f6);
+      border-radius:9999px; opacity:.85;
+      transition: transform .28s ease-in-out;
+    }
+    nav a:hover::after { transform:translateX(-50%) scaleX(1); }
+    .active-link { color:#60a5fa; font-weight:600; }
+    .active-link::after { transform:translateX(-50%) scaleX(1); opacity:.95; }
+
+    .glass-hero { background: linear-gradient(180deg, rgba(15,23,42,0.92), rgba(2,6,23,0.95)); }
+    #heroChart { width:100% !important; height:360px !important; max-height:400px !important; }
+    @media (max-width:767px) { #heroChart { height:240px !important; } }
+
+    #preloader {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(2,6,23,0.98), rgba(2,6,23,0.95));
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 18px;
+      color: #cbd5e1;
+    }
+    .spinner {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 6px solid rgba(255,255,255,0.06);
+      border-top-color: rgba(96,165,250,0.95);
+      animation: spin 1s linear infinite;
+      box-shadow: 0 8px 30px rgba(59,130,246,0.08);
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .shimmer-line {
+      width: 220px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.04) 100%);
+      background-size: 300% 100%;
+      animation: shimmer 1.6s linear infinite;
+    }
+    @keyframes shimmer { 0% { background-position: -200% 0 } 100% { background-position: 200% 0 } }
+
+    .cta-card:hover { transform: translateY(-6px); box-shadow: 0 14px 40px rgba(2,6,23,0.6); }
+
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col bg-white text-slate-900 dark:bg-slate-900 dark:text-white">
+
+<div id="preloader" aria-hidden="false">
+  <div class="spinner" role="status" aria-label="Loading data"></div>
+  <div class="text-sm">Loading Syndicate data & insights…</div>
+  <div class="shimmer-line" aria-hidden="true"></div>
+</div>
+
+<main class="flex-grow"></main>
+
+<!-- NAVBAR -->
+<header id="navbar" class="fixed top-0 left-1/2 -translate-x-1/2 z-50 w-full md:w-[95%]
+  bg-white/20 dark:bg-slate-900/40 backdrop-blur-2xl border-b border-white/10
+  transition-all duration-500 overflow-hidden pb-1">
+
+  <div class="absolute inset-0 overflow-hidden pointer-events-none">
+    <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-0 animate-[gloss_6s_linear_infinite]"></div>
+  </div>
+
+  <div class="flex items-center justify-between h-16 px-4 sm:px-6 max-w-7xl mx-auto relative">
+    <a href="index.html" class="flex items-center gap-3 group">
+      <div class="relative">
+        <img src="images/logo.png" alt="Syndicate Logo"
+             class="w-10 h-10 sm:w-12 sm:h-12 object-contain rounded-md drop-shadow-[0_0_10px_rgba(96,165,250,0.4)] transition-transform duration-500 group-hover:rotate-[8deg] group-hover:scale-110" />
+        <div class="absolute inset-0 rounded-md blur-md bg-blue-500/30 opacity-0 group-hover:opacity-70 transition-opacity duration-500"></div>
+      </div>
+      <div class="flex flex-col leading-tight">
+        <h1 class="text-lg font-bold text-white group-hover:text-blue-400 transition-colors duration-500">Syndicate</h1>
+        <p class="text-xs text-gray-300 -mt-1">Battling Corruption</p>
+      </div>
+    </a>
+
+    <!-- Hamburger -->
+    <button id="menu-btn" class="md:hidden w-7 h-7 relative flex flex-col justify-center items-center focus:outline-none">
+      <span class="bar absolute w-6 h-[2px] bg-white rounded transition-all duration-300 origin-center"></span>
+      <span class="bar absolute w-6 h-[2px] bg-white rounded transition-all duration-300 origin-center mt-2"></span>
+    </button>
+
+    <!-- Desktop Navigation -->
+    <nav class="hidden md:flex gap-6 text-slate-200 text-sm lg:text-base">
+      <a href="index.html" class="active-link">Home</a>
+      <a href="about.html" class="hover:text-blue-400">About</a>
+      <a href="data.html" class="hover:text-blue-400">Data</a>
+      <a href="charts.html" class="hover:text-blue-400">Charts</a>
+      <a href="reports.html" class="hover:text-blue-400">Reports</a>
+      <a href="team.html" class="hover:text-blue-400">Team</a>
+      <a href="contact.html" class="hover:text-blue-400">Contact</a>
+      <a href="community.html" class="hover:text-blue-400">Community</a>
+    </nav>
+  </div>
+
+  <!-- Mobile Menu -->
+  <div id="mobile-menu"
+    class="hidden md:hidden flex-col justify-center items-center text-center bg-slate-900/90 backdrop-blur-2xl text-white py-6 space-y-4 border border-slate-700 transform scale-y-0 origin-top opacity-0 translate-y-5 transition-all duration-500 rounded-b-2xl shadow-2xl w-full sm:w-[90%] mx-auto mt-2">
+    <a href="index.html" class="block hover:text-yellow-400 text-sm">Home</a>
+    <a href="about.html" class="block hover:text-yellow-400 text-sm">About</a>
+    <a href="data.html" class="block text-yellow-400 font-semibold text-sm">Data</a>
+    <a href="charts.html" class="block hover:text-yellow-400 text-sm">Charts</a>
+    <a href="reports.html" class="block hover:text-yellow-400 text-sm">Reports</a>
+    <a href="team.html" class="block hover:text-yellow-400 text-sm">Team</a>
+    <a href="contact.html" class="block hover:text-yellow-400 text-sm">Contact</a>
+    <a href="community.html" class="block hover:text-yellow-400 text-sm pb-3">Community</a>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="min-h-[72vh] glass-hero text-white flex items-center pt-24">
+  <div class="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
+    <div data-aos="fade-right">
+      <h2 class="text-4xl md:text-5xl font-extrabold leading-tight">Syndicate</h2>
+      <p class="mt-4 text-slate-300 text-lg">Empowering Transparency Through Data and Insight.</p>
+
+      <div class="mt-6 flex gap-4">
+        <a href="data.html" class="px-5 py-3 bg-yellow-400 text-slate-900 rounded-md font-semibold shadow hover:bg-yellow-300">Explore Data</a>
+        <a href="reports.html" class="px-5 py-3 border border-white/30 rounded-md hover:bg-white/10">Read Reports</a>
+      </div>
+
+      <div class="mt-8 grid grid-cols-2 gap-3 text-sm text-slate-300">
+        <div class="p-3 bg-white/5 rounded-lg">
+          <div class="text-xs uppercase">Governance Index</div>
+          <div class="text-xl font-semibold mt-1" id="hero-snapshot-1">—</div>
+          <div class="text-xs text-slate-400">Latest Average</div>
+        </div>
+        <div class="p-3 bg-white/5 rounded-lg">
+          <div class="text-xs uppercase">Change vs Last Year</div>
+          <div class="text-xl font-semibold mt-1 text-green-300" id="hero-snapshot-2">—</div>
+          <div class="text-xs text-slate-400">Trend Direction</div>
+        </div>
+      </div>
+
+      <p id="hero-insight" class="mt-4 text-slate-400 text-sm italic"></p>
+    </div>
+
+    <div data-aos="zoom-in" class="bg-white/5 p-6 rounded-2xl border border-white/10 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <div class="text-xs text-slate-300">National Governance Composite</div>
+          <div class="text-sm text-slate-400">Fiscal Transparency Indicators</div>
+        </div>
+        <div class="text-xs text-slate-300" id="chart-year-range">—</div>
+      </div>
+
+      <div class="w-full">
+        <canvas id="heroChart"></canvas>
+      </div>
+
+      <p class="mt-4 text-xs text-slate-400 leading-relaxed">Aggregated from official data sources: World Bank, COA, and PhilGEPS.</p>
+    </div>
+  </div>
+</section>
+
+
+<section class="py-16 bg-white dark:bg-slate-900">
+  <div class="max-w-6xl mx-auto px-6">
+    <h3 class="text-2xl font-semibold mb-6" data-aos="fade-up">What you can do</h3>
+    <div class="grid md:grid-cols-4 gap-6">
+      <div class="p-6 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cta-card" data-aos="fade-up" data-aos-delay="50">
+        <h4 class="font-semibold">Explore Indicators</h4>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Inspect corruption-related indicators, trends, and country context. Filter year ranges and compare.</p>
+        <div class="mt-4"><a href="data.html" class="text-blue-600 hover:underline">Open Dashboard →</a></div>
+      </div>
+
+      <div class="p-6 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cta-card" data-aos="fade-up" data-aos-delay="100">
+        <h4 class="font-semibold">Read Reports</h4>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Detailed, data-driven findings derived from official datasets and visual analysis.</p>
+        <div class="mt-4"><a href="reports.html" class="text-blue-600 hover:underline">View Reports →</a></div>
+      </div>
+
+      <div class="p-6 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cta-card" data-aos="fade-up" data-aos-delay="150">
+        <h4 class="font-semibold">Read Charts</h4>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Interactive charts and trend analysis for each indicator — explore before building solutions.</p>
+        <div class="mt-4"><a href="charts.html" class="text-blue-600 hover:underline">View Charts →</a></div>
+      </div>
+
+      <div class="p-6 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cta-card" data-aos="fade-up" data-aos-delay="200">
+        <h4 class="font-semibold">Join the Community</h4>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Contribute, discuss, and share findings with fellow researchers and students.</p>
+        <div class="mt-4"><a href="community.html" class="text-blue-600 hover:underline">Get Involved →</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="py-12 bg-slate-50 dark:bg-slate-800">
+  <div class="max-w-6xl mx-auto px-6 grid md:grid-cols-4 gap-6 text-center">
+    <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700" data-aos="fade-up">
+      <div class="text-xs text-slate-500">Governance Indicators</div>
+      <div class="text-2xl font-bold mt-2" id="quick-total">—</div>
+    </div>
+    <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700" data-aos="fade-up" data-aos-delay="50">
+      <div class="text-xs text-slate-500">Latest Year</div>
+      <div class="text-2xl font-bold mt-2" id="quick-year">—</div>
+    </div>
+    <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700" data-aos="fade-up" data-aos-delay="100">
+      <div class="text-xs text-slate-500">Overall Average</div>
+      <div class="text-2xl font-bold mt-2" id="quick-avg">—</div>
+    </div>
+    <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700" data-aos="fade-up" data-aos-delay="150">
+      <div class="text-xs text-slate-500">Source</div>
+      <div class="text-2xl font-bold mt-2">World Bank</div>
+    </div>
+  </div>
+</section>
+
+<footer class="bg-slate-100 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 py-5 text-center text-sm text-slate-500 dark:text-slate-400">
+  © 2025 Syndicate — Built for Hackathon 2025 | Data Sources: World Bank
+</footer>
+
+<script>
+AOS.init({ duration: 900, once: true });
+
+// navbar
+const menuBtn = document.getElementById('menu-btn');
+const mobileMenu = document.getElementById('mobile-menu');
+const bars = menuBtn.querySelectorAll('.bar');
+const navbar = document.getElementById('navbar');
+menuBtn.addEventListener('click', () => {
+  const isOpen = mobileMenu.classList.contains('scale-y-100');
+  if (!isOpen) {
+    mobileMenu.classList.remove('hidden');
+    setTimeout(()=> {
+      mobileMenu.classList.add('flex','scale-y-100','opacity-100','translate-y-0');
+      mobileMenu.classList.remove('scale-y-0','opacity-0','translate-y-5');
+    }, 10);
+    bars[0].classList.add('rotate-45','translate-y-[4px]');
+    bars[1].classList.add('-rotate-45','-translate-y-[4px]');
+  } else {
+    mobileMenu.classList.remove('scale-y-100','opacity-100','translate-y-0');
+    mobileMenu.classList.add('scale-y-0','opacity-0','translate-y-5');
+    setTimeout(()=> { mobileMenu.classList.remove('flex'); mobileMenu.classList.add('hidden'); }, 400);
+    bars[0].classList.remove('rotate-45','translate-y-[4px]');
+    bars[1].classList.remove('-rotate-45','-translate-y-[4px]');
+  }
+});
+document.querySelectorAll('#mobile-menu a').forEach(link => {
+  link.addEventListener('click', () => {
+    mobileMenu.classList.remove('scale-y-100','opacity-100','translate-y-0');
+    mobileMenu.classList.add('scale-y-0','opacity-0','translate-y-5');
+    setTimeout(()=> { mobileMenu.classList.remove('flex'); mobileMenu.classList.add('hidden'); }, 400);
+    bars[0].classList.remove('rotate-45','translate-y-[4px]');
+    bars[1].classList.remove('-rotate-45','-translate-y-[4px]');
+  });
+});
+window.addEventListener('scroll', () => {
+  if (window.scrollY > 10) {
+    navbar.classList.add('top-3','w-[95%]','rounded-3xl','shadow-lg','bg-white/30','dark:bg-slate-900/50','border');
+  } else {
+    navbar.classList.remove('top-3','w-[95%]','rounded-3xl','shadow-lg','bg-white/30','dark:bg-slate-900/50','border');
+    navbar.classList.add('w-full','border-b');
+  }
+});
+
+// helpers
+function parseNum(v) {
+  if (v === null || v === undefined) return null;
+  const cleaned = String(v).replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/[, ]+/g, '').replace(/[^\d.\-eE]/g, '');
+  const n = parseFloat(cleaned);
+  return Number.isFinite(n) ? n : null;
+}
+function animateValue(id, start, end, duration, fmt = v => v.toFixed(2)) {
+  const obj = document.getElementById(id);
+  if (!obj) return;
+  const range = end - start;
+  let startTime = null;
+  function step(timestamp) {
+    if (!startTime) startTime = timestamp;
+    const progress = Math.min((timestamp - startTime) / duration, 1);
+    obj.textContent = fmt(start + range * progress);
+    if (progress < 1) window.requestAnimationFrame(step);
+  }
+  window.requestAnimationFrame(step);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // governance-focused indicators
+  const focusIndicators = [
+    "Tax revenue (% of GDP)",
+    "Revenue, excluding grants (% of GDP)",
+    "Military expenditure (% of GDP)",
+    "GDP growth (annual %)",
+    "Inflation, GDP deflator (annual %)",
+    "Gross capital formation (% of GDP)",
+    "Total debt service (% of exports of goods, services and primary income)"
+  ];
+
+  Papa.parse('Data.csv', {
+    download: true,
+    header: true,
+    skipEmptyLines: true,
+    complete: res => {
+      try {
+        const rows = (res.data || []).filter(r => String(r.CountryName || r.Country || r["Country Name"] || '').toLowerCase() === 'philippines');
+        const filtered = rows.filter(r => focusIndicators.includes(String(r.SeriesName || r["Series Name"] || '')));
+
+        if (!filtered.length) {
+
+          document.getElementById('hero-insight').textContent = 'No governance-related data found in Data.csv.';
+          finalizeLoad();
+          return;
+        }
+
+        const yearCols = Object.keys(filtered[0]).filter(k => /^\d{4}$/.test(k)).sort((a,b)=> +a - +b);
+        const yearlyAvg = yearCols.map(y => {
+          const vals = filtered.map(r => parseNum(r[y])).filter(v => v !== null);
+          const avg = vals.length ? vals.reduce((s,v)=>s+v,0)/vals.length : NaN;
+          return { year: +y, avg, count: vals.length };
+        }).filter(d => Number.isFinite(d.avg));
+
+        if (!yearlyAvg.length) {
+          document.getElementById('hero-insight').textContent = 'Governance indicators present but no numeric values were found.';
+          finalizeLoad();
+          return;
+        }
+
+        const labels = yearlyAvg.map(d => d.year);
+        const dataVals = yearlyAvg.map(d => d.avg);
+        const latest = dataVals[dataVals.length-1];
+        const prev = dataVals.length > 1 ? dataVals[dataVals.length-2] : latest;
+        const change = (prev === 0) ? 0 : ((latest - prev) / Math.abs(prev)) * 100;
+
+        animateValue('hero-snapshot-1', 0, latest, 1200, v => Number(v).toFixed(2));
+        animateValue('quick-avg', 0, latest, 1200, v => Number(v).toFixed(2));
+        document.getElementById('hero-snapshot-2').textContent = (change >= 0 ? '+' : '') + change.toFixed(1) + '%';
+        document.getElementById('hero-snapshot-2').style.color = change >= 0 ? '#4ade80' : '#f87171';
+        document.getElementById('quick-total').textContent = filtered.length;
+        document.getElementById('quick-year').textContent = labels[labels.length-1];
+        document.getElementById('hero-insight').textContent =
+          change >= 0
+            ? `The Philippines shows improved fiscal transparency by ${change.toFixed(1)}% compared to last year.`
+            : `Fiscal integrity declined by ${Math.abs(change).toFixed(1)}% compared to last year.`;
+        document.getElementById('chart-year-range').textContent = labels[0] + ' — ' + labels[labels.length-1];
+
+        // chart
+        const ctx = document.getElementById('heroChart').getContext('2d');
+        const grad = ctx.createLinearGradient(0,0,0,360);
+        grad.addColorStop(0, 'rgba(59,130,246,0.28)');
+        grad.addColorStop(1, 'rgba(59,130,246,0.03)');
+
+        if (window._heroChart) try { window._heroChart.destroy(); } catch(e){}
+
+        window._heroChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: 'Governance composite (avg)',
+              data: dataVals,
+              borderColor: '#3b82f6',
+              backgroundColor: grad,
+              fill: true,
+              tension: 0.28,
+              pointRadius: 3,
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            animation: { duration: 900, easing: 'easeOutQuart' },
+            scales: {
+              x: { ticks: { color: '#cbd5e1' }, grid: { color: 'rgba(255,255,255,0.03)' } },
+              y: { ticks: { color: '#cbd5e1' }, grid: { color: 'rgba(255,255,255,0.03)' } }
+            }
+          }
+        });
+
+
+        finalizeLoad();
+      } catch (err) {
+        console.error('Data processing error:', err);
+        document.getElementById('hero-insight').textContent = 'Error processing the data.';
+        finalizeLoad();
+      }
+    },
+    error: (err) => {
+      console.error('PapaParse error:', err);
+      document.getElementById('hero-insight').textContent = 'Failed to load Data.csv.';
+      finalizeLoad();
+    }
+  });
+
+  function finalizeLoad() {
+    setTimeout(() => {
+      const pre = document.getElementById('preloader');
+      if (pre) {
+        pre.style.transition = 'opacity 400ms ease';
+        pre.style.opacity = '0';
+        pre.setAttribute('aria-hidden', 'true');
+        setTimeout(()=> pre.remove(), 450);
+      }
+      AOS.refresh();
+    }, 450); 
+  }
+});
+</script>
+</body>
+</html>
